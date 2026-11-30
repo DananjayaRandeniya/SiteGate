@@ -24,7 +24,7 @@ export default async function PortalLayout({
       >
         Skip to main content
       </a>
-      <aside className="flex flex-col gap-2 bg-nav p-4 md:gap-4 md:px-[22px] md:pt-8">
+      <aside className="flex flex-col gap-2 bg-nav p-4 md:sticky md:top-0 md:h-dvh md:self-start md:gap-4 md:overflow-y-auto md:px-[22px] md:pt-8">
         <Link
           href="/"
           aria-label="SiteGate dashboard"
