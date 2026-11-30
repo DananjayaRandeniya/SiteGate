@@ -16,10 +16,7 @@ export default async function LoginPage({
   return (
     <main className="mx-4 mt-10 grid max-w-md gap-4 rounded-panel border border-line bg-surface p-6 sm:mx-auto">
       <SiteGateBrand />
-      <PageHeading
-        title="Sign in"
-        description="Choose a role for the SiteGate training portal."
-      />
+      <PageHeading title="Sign in" description="Choose your SiteGate role." />
       {enabled ? (
         <form action={signIn} className="grid gap-3">
           <label htmlFor="role" className="text-sm font-semibold">
@@ -49,14 +46,10 @@ export default async function LoginPage({
           </button>
         </form>
       ) : (
-        <div role="status" className="grid gap-2 text-sm text-muted">
-          <p>Training sign-in is disabled for this setup.</p>
-          <p>Open Docker Desktop and run this from the SiteGate folder:</p>
-          <code className="rounded-control bg-neutral p-2 break-all text-ink">
-            node backend/scripts/start-portal-training.mjs
-          </code>
-          <p>Open the login address printed by the command.</p>
-        </div>
+        <p role="status" className="text-sm text-muted">
+          Sign-in is unavailable. Ask your administrator to check the portal
+          configuration.
+        </p>
       )}
     </main>
   );

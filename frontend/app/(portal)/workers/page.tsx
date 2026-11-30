@@ -121,17 +121,22 @@ export default async function WorkersPage({
           <table className="hidden w-full table-fixed text-left text-sm lg:table">
             <thead className="bg-neutral text-muted">
               <tr>
-                {["Worker", "Contractor", "Credential", "Status", "Sites"].map(
-                  (label) => (
-                    <th
-                      key={label}
-                      scope="col"
-                      className="px-4 py-3 font-semibold"
-                    >
-                      {label}
-                    </th>
-                  ),
-                )}
+                {[
+                  "Worker",
+                  "Contractor",
+                  "Credential",
+                  "Status",
+                  "Sites",
+                  "Actions",
+                ].map((label) => (
+                  <th
+                    key={label}
+                    scope="col"
+                    className="px-4 py-3 font-semibold"
+                  >
+                    {label}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -160,6 +165,15 @@ export default async function WorkersPage({
                   <td className="px-4 py-4 break-words">
                     {worker.assignedSiteIds.join(", ") || "Unassigned"}
                   </td>
+                  <td className="px-4 py-4">
+                    <Link
+                      href={`/workers/${worker.id}`}
+                      className={workerSecondaryClass}
+                      aria-label={`View profile for ${worker.fullName}`}
+                    >
+                      View profile
+                    </Link>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -185,6 +199,13 @@ export default async function WorkersPage({
                 <p className="text-sm break-words text-muted">
                   Sites {worker.assignedSiteIds.join(", ") || "unassigned"}
                 </p>
+                <Link
+                  href={`/workers/${worker.id}`}
+                  className={`${workerSecondaryClass} justify-self-start`}
+                  aria-label={`View profile for ${worker.fullName}`}
+                >
+                  View profile
+                </Link>
               </li>
             ))}
           </ul>

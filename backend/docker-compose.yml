@@ -95,6 +95,29 @@ services:
       kafka-init:
         condition: service_completed_successfully
 
+  portal-setup:
+    image: node:26-alpine3.24
+    # Generate local keys once and keep them when containers are recreated.
+    command:
+      - node
+      - -e
+      - |
+        const { randomBytes } = require('node:crypto');
+        const { chownSync, writeFileSync } = require('node:fs');
+        for (const file of ['/worker-auth/token', '/portal-auth/session']) {
+          try {
+            writeFileSync(file, randomBytes(32).toString('base64url'), { flag: 'wx', mode: 0o600 });
+          } catch (error) {
+            if (error.code !== 'EEXIST') throw error;
+          }
+          chownSync(file, 1000, 1000);
+        }
+    network_mode: none
+    volumes:
+      - worker_auth:/worker-auth
+      - portal_auth:/portal-auth
+    restart: "no"
+
   worker-service:
     build:
       context: .
@@ -104,14 +127,23 @@ services:
     env_file:
       - path: ./apps/worker-service/.env
         required: false
-      - path: ./.env.training-worker
-        required: false
-        format: raw
     environment:
       MONGO_URI: mongodb://mongo:27017/workers_db
       KAFKA_BROKERS: kafka:29092
       PORT: "3001"
+      WORKER_ADMIN_TOKEN: ${WORKER_ADMIN_TOKEN:-}
+    command:
+      - sh
+      - -ec
+      - |
+        WORKER_ADMIN_TOKEN="$${WORKER_ADMIN_TOKEN:-$$(cat /worker-auth/token)}"
+        export WORKER_ADMIN_TOKEN
+        exec node dist/apps/worker-service/main.js
+    volumes:
+      - worker_auth:/worker-auth:ro
     depends_on:
+      portal-setup:
+        condition: service_completed_successfully
       mongo:
         condition: service_healthy
       kafka-init:
@@ -144,16 +176,27 @@ services:
     env_file:
       - path: ../frontend/.env
         required: false
-      - path: ./.env.training-web
-        required: false
-        format: raw
     environment:
       WORKER_SERVICE_URL: http://worker-service:3001
       ACCESS_SERVICE_URL: http://access-service:3002
       AUDIT_SERVICE_URL: http://audit-alert-service:3003
+      WORKER_ADMIN_TOKEN: ${WORKER_ADMIN_TOKEN:-}
+    command:
+      - sh
+      - -ec
+      - |
+        WORKER_ADMIN_TOKEN="$${WORKER_ADMIN_TOKEN:-$$(cat /worker-auth/token)}"
+        SITEGATE_MOCK_SESSION_SECRET="$${SITEGATE_MOCK_SESSION_SECRET:-$$(cat /portal-auth/session)}"
+        export WORKER_ADMIN_TOKEN SITEGATE_MOCK_SESSION_SECRET
+        exec node server.js
+    volumes:
+      - worker_auth:/worker-auth:ro
+      - portal_auth:/portal-auth:ro
     depends_on:
       worker-service:
         condition: service_healthy
 
 volumes:
   mongo_data:
+  worker_auth:
+  portal_auth:
