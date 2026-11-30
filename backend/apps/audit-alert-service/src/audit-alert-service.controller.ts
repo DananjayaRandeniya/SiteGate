@@ -1,12 +1,10 @@
-import { Controller, Get } from '@nestjs/common';
-import { AuditAlertServiceService } from './audit-alert-service.service';
+import { Controller, Get, HttpStatus, Redirect } from '@nestjs/common';
+import { ApiExcludeController } from '@nestjs/swagger';
 
+@ApiExcludeController()
 @Controller()
 export class AuditAlertServiceController {
-  constructor(private readonly auditAlertServiceService: AuditAlertServiceService) {}
-
   @Get()
-  getHello(): string {
-    return this.auditAlertServiceService.getHello();
-  }
+  @Redirect('/docs', HttpStatus.FOUND)
+  redirectToDocs() {}
 }

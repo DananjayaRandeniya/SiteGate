@@ -1,29 +1,29 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { App } from 'supertest/types';
-import { AuditAlertServiceModule } from './../src/audit-alert-service.module';
+import type { App } from 'supertest/types';
+import { AuditAlertServiceController } from '../src/audit-alert-service.controller';
 
 describe('AuditAlertServiceController (e2e)', () => {
   let app: INestApplication<App>;
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AuditAlertServiceModule],
+  beforeAll(async () => {
+    const moduleFixture = await Test.createTestingModule({
+      controllers: [AuditAlertServiceController],
     }).compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
   });
 
-  it('/ (GET)', () => {
+  it('redirects the service root to API documentation', () => {
     return request(app.getHttpServer())
       .get('/')
-      .expect(200)
-      .expect('Hello World!');
+      .expect(302)
+      .expect('Location', '/docs');
   });
 
-  afterEach(async () => {
-    await app.close();
+  afterAll(async () => {
+    await app?.close();
   });
 });

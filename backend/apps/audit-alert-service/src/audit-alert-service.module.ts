@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuditAlertServiceController } from './audit-alert-service.controller';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { envValidationSchema } from './config/env.validation';
@@ -6,6 +7,7 @@ import { HealthModule } from './health/health.module';
 import { EventsModule } from './events/events.module';
 
 @Module({
+  controllers: [AuditAlertServiceController],
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
@@ -19,7 +21,7 @@ import { EventsModule } from './events/events.module';
       }),
     }),
     HealthModule,
-    EventsModule
+    EventsModule,
   ],
 })
 export class AuditAlertServiceModule {}
