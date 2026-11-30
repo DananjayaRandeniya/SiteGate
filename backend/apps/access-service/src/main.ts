@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { AccessServiceModule } from './access-service.module';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create(AccessServiceModule);
@@ -17,6 +18,13 @@ async function bootstrap() {
   );
 
   app.useGlobalFilters(new AllExceptionsFilter());
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('SiteGate access-service')
+    .setDescription('Gate access decisions and the on-site list')
+    .setVersion('1.0')
+    .build();
+  SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, swaggerConfig));
   
   const config = app.get(ConfigService);
 

@@ -66,6 +66,6 @@ docker compose up -d
 - Kafka UI: http://localhost:8080
 - Mongo Express: http://localhost:8081
 
-Create a WORKER_ADMIN_TOKEN into .env inside ./backend/apps/worker-service/src/.env
+Create a WORKER_ADMIN_TOKEN in .env inside ./backend/apps/worker-service/src/
 
 Stop everything with `docker compose down`.
