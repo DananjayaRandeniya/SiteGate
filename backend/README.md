@@ -29,16 +29,16 @@ option for the other Compose commands in this guide.
 
 ### Confirm webhook delivery
 
+Part A, page 13, asks you to show that the repeated-denial alert sends a
+webhook. Set `WEBHOOK_URL` in `backend/.env` to a test receiver that the Audit
+container can reach, then rerun the Compose startup command. With no URL
+configured, alerts still appear in the portal and are logged to the console.
+
 1. Sign in as **Site Admin** and open **Gates**.
 2. Use site **S-01**, gate **G-01**, and the same unused credential number
    for three taps. Keep the taps within ten minutes.
 3. Open **Alerts** and look for **Repeated access denials**.
-4. Run `docker compose logs demo-webhook` from `backend/`. Look for
-   `Alert received` with type `REPEATED_DENIAL`.
-
-Compose runs the demo webhook receiver on its internal network. To use a
-different receiver, set `WEBHOOK_URL` to its URL in `backend/.env` before
-starting Compose.
+4. Check your receiver for a POST with type `REPEATED_DENIAL`.
 
 ### Docker and runtime choices
 

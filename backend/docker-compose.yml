@@ -86,7 +86,7 @@ services:
       PORT: 3003
       MONGO_URI: mongodb://mongo:27017/audit_db
       KAFKA_BROKERS: kafka:29092
-      WEBHOOK_URL: ${WEBHOOK_URL:-http://demo-webhook:4000/hook}
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
     depends_on:
       kafka:
         condition: service_healthy
@@ -94,20 +94,6 @@ services:
         condition: service_healthy
       kafka-init:
         condition: service_completed_successfully
-      demo-webhook:
-        condition: service_healthy
-
-  demo-webhook:
-    image: node:26-alpine3.24
-    user: node
-    command: ["node", "/demo-webhook.mjs"]
-    volumes:
-      - ./scripts/demo-webhook.mjs:/demo-webhook.mjs:ro
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
 
   portal-setup:
     image: node:26-alpine3.24
