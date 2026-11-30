@@ -42,7 +42,7 @@ test("rejects a session at its expiry", () => {
   expect(readPortalSessionToken(token, secret)).toBeNull();
 });
 
-test("requires an explicit secret to enable training sign-in", () => {
+test("requires a valid secret to enable role sign-in", () => {
   vi.stubEnv("SITEGATE_MOCK_SESSION_SECRET", "example");
   expect(getPortalSessionSecret()).toBeNull();
   vi.stubEnv("SITEGATE_MOCK_SESSION_SECRET", secret);

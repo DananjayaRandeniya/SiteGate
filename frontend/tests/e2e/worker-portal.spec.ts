@@ -240,6 +240,18 @@ test("Admin registers and manages a worker while Manager can only view", async (
       expect(new URL(phone.url()).searchParams.get("page")).toBe("1");
     });
 
+    await test.step("Open a worker profile directly from the directory", async () => {
+      for (const page of [directory, phone]) {
+        await page.goto(`${portal}/workers?search=River`);
+        await page
+          .getByRole("link", { name: "View profile for River Ellis" })
+          .click();
+        await expect(
+          page.getByRole("heading", { name: "River Ellis", exact: true }),
+        ).toBeVisible();
+      }
+    });
+
     await test.step("Validate and register a worker at phone width", async () => {
       await phone.goto(`${portal}/workers/new`);
       await expect(phone.getByLabel("Full name")).toBeVisible();
