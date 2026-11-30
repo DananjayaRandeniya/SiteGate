@@ -31,6 +31,9 @@ export class WorkerSnapshot {
   })
   status: WorkerStatus;
 
+  @Prop({ type: Date })
+  statusEventAt?: Date;
+
   @Prop({ type: String, index: true, sparse: true })
   credentialNumber?: string;
 

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { WorkerStatus } from '@app/contracts';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { WorkerSnapshot, WorkerSnapshotDocument } from './schemas/worker-snapshot.schema';
@@ -31,5 +32,23 @@ export class WorkerSnapshotsRepository {
 
   findByWorkerIds(workerIds: string[]) {
     return this.model.find({ workerId: { $in: workerIds } }).exec();
+  }
+
+  async updateStatus(workerId: string, status: WorkerStatus, occurredAt: string) {
+    await this.upsert(workerId, {});
+    const statusEventAt = new Date(occurredAt);
+    // Kafka can deliver status events from different topics in either order.
+    await this.model
+      .updateOne(
+        {
+          workerId,
+          $or: [
+            { statusEventAt: { $exists: false } },
+            { statusEventAt: { $lt: statusEventAt } },
+          ],
+        },
+        { $set: { status, statusEventAt } },
+      )
+      .exec();
   }
 }

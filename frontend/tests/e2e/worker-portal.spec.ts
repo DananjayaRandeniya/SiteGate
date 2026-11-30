@@ -273,8 +273,11 @@ test("Admin registers and manages a worker while Manager can only view", async (
     await test.step("Open a worker profile directly from the directory", async () => {
       for (const page of [directory, phone]) {
         await page.goto(`${portal}/workers?search=River`);
+        await expect(
+          page.getByRole("link", { name: /^View profile/ }),
+        ).toHaveCount(0);
         await page
-          .getByRole("link", { name: "View profile for River Ellis" })
+          .getByRole("link", { name: "River Ellis", exact: true })
           .click();
         await expect(
           page.getByRole("heading", { name: "River Ellis", exact: true }),
@@ -484,6 +487,14 @@ test("Admin registers and manages a worker while Manager can only view", async (
         data: { fullName: "Unauthorized edit" },
       });
       expect(denied.status()).toBe(403);
+      const deniedReactivate = await readonly.request.patch(
+        `${portal}/api${profile}/reactivate`,
+        { headers: { Origin: portal }, data: {} },
+      );
+      expect(deniedReactivate.status()).toBe(403);
+      await expect(
+        page.getByRole("button", { name: "Reactivate worker" }),
+      ).toHaveCount(0);
       for (const [path, data] of [
         [profile + "/sites", { siteId: "S-02" }],
         [profile, {}],
@@ -513,35 +524,27 @@ test("Admin registers and manages a worker while Manager can only view", async (
       await expect(managerPage).toHaveURL(`${portal}/login`);
     });
 
-    await test.step("Confirm archive hides the worker from the directory and API", async () => {
+    await test.step("Reactivate the worker from their profile", async () => {
       const profile = new URL(directory.url()).pathname;
-      await directory.getByRole("button", { name: "Archive worker" }).click();
-      const dialog = directory.getByRole("dialog");
-      await dialog.getByRole("button", { name: "Cancel" }).click();
       await expect(
-        directory.getByRole("heading", { name: "Morgan Vale Updated" }),
-      ).toBeVisible();
-      await directory.getByRole("button", { name: "Archive worker" }).click();
-      await Promise.all([
-        directory.waitForURL("**/workers?archived=1"),
-        dialog.getByRole("button", { name: "Archive worker" }).click(),
-      ]);
-      await expect(
-        directory.getByText("Worker archived.", { exact: true }),
-      ).toBeVisible();
-      await expect(
-        directory.getByRole("link", {
-          name: "Morgan Vale Updated",
-          exact: true,
-        }),
+        directory.getByRole("button", { name: "Archive worker" }),
       ).toHaveCount(0);
-      expect(
-        (await desktop.request.get(`${portal}/api${profile}`)).status(),
-      ).toBe(404);
-      await directory.goto(portal + profile);
+      await directory
+        .getByRole("button", { name: "Reactivate worker" })
+        .click();
+      const dialog = directory.getByRole("dialog");
+      await dialog.getByRole("button", { name: "Reactivate worker" }).click();
       await expect(
-        directory.getByRole("heading", { name: "Worker not found" }),
+        directory.getByText("Worker reactivated.", { exact: true }),
       ).toBeVisible();
+      await expect(
+        directory.getByText("Active", { exact: true }),
+      ).toBeVisible();
+      const reply = await desktop.request.get(`${portal}/api${profile}`);
+      expect(await reply.json()).toMatchObject({
+        status: "Active",
+        assignedSiteIds: ["S-02"],
+      });
       await directory.getByRole("link", { name: "Back to workers" }).click();
       await expect(directory).toHaveURL(`${portal}/workers`);
     });

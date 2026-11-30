@@ -5,6 +5,7 @@ import {
   DenialReason,
   Direction,
   RevokeReason,
+  WorkerStatus,
 } from './enums';
 import { EventEnvelope } from './envelope';
 import { Topics } from './topics';
@@ -23,6 +24,7 @@ export interface WorkerCreatedPayload {
 // Only the fields that changed are sent
 export interface WorkerUpdatedPayload {
   workerId: string;
+  status?: WorkerStatus;
   name?: string;
   contractorId?: string;
   siteIds?: string[];

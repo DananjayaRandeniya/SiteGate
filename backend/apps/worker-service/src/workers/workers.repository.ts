@@ -42,6 +42,20 @@ export class WorkersRepository {
     return result.modifiedCount === 1;
   }
 
+  async reactivate(id: string) {
+    const result = await this.workers
+      .updateOne(
+        { _id: id, deletedAt: null, status: WorkerStatus.INACTIVE },
+        {
+          $set: { status: WorkerStatus.ACTIVE },
+          $unset: { deactivationReason: 1, deactivationNote: 1 },
+        },
+        { runValidators: true },
+      )
+      .exec();
+    return result.modifiedCount === 1;
+  }
+
   archive(id: string) {
     // The previous status tells us whether this archive also made the worker inactive.
     return this.workers
