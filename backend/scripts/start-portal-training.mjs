@@ -1,12 +1,15 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { relative } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const projectRoot = fileURLToPath(new URL('../../', import.meta.url));
 const backendRoot = fileURLToPath(new URL('../', import.meta.url));
 const projectLabel = 'com.docker.compose.project';
 const directoryLabel = 'com.docker.compose.project.working_dir';
+const workerSettings = join(backendRoot, '.env.training-worker');
+const webSettings = join(backendRoot, '.env.training-web');
 
 function dockerOutput(args) {
   const result = spawnSync('docker', args, {
@@ -77,8 +80,13 @@ function findService(project, service, runningOnly = false) {
 }
 
 function readKey(container, name) {
+  return findKey(container?.Config.Env, name);
+}
+
+function findKey(entries, name) {
   const prefix = `${name}=`;
-  const value = container?.Config.Env?.find((entry) => entry.startsWith(prefix))
+  const value = entries
+    ?.find((entry) => entry.startsWith(prefix))
     ?.slice(prefix.length)
     .trim();
   return value && Buffer.byteLength(value) >= 32 && !/\s/.test(value)
@@ -86,9 +94,17 @@ function readKey(container, name) {
     : undefined;
 }
 
+function savedKey(path, name) {
+  try {
+    return findKey(readFileSync(path, 'utf8').split(/\r?\n/), name);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
 const key = () => randomBytes(32).toString('base64url');
 
-function run() {
+async function run() {
   const option = process.argv[2];
   if (process.argv.length > 3 || (option && option !== '--postman-token')) {
     throw new Error(
@@ -119,6 +135,24 @@ function run() {
     process.env.WEB_HOST_PORT ||
     web?.NetworkSettings.Ports?.['3000/tcp']?.[0]?.HostPort ||
     '3000';
+  const adminToken =
+    savedKey(workerSettings, 'WORKER_ADMIN_TOKEN') ??
+    workerToken ??
+    readKey(web, 'WORKER_ADMIN_TOKEN') ??
+    key();
+  const sessionSecret =
+    savedKey(webSettings, 'SITEGATE_MOCK_SESSION_SECRET') ??
+    readKey(web, 'SITEGATE_MOCK_SESSION_SECRET') ??
+    key();
+  writeFileSync(workerSettings, `WORKER_ADMIN_TOKEN=${adminToken}\n`, {
+    mode: 0o600,
+  });
+  writeFileSync(
+    webSettings,
+    `WORKER_ADMIN_TOKEN=${adminToken}\nSITEGATE_MOCK_SESSION_SECRET=${sessionSecret}\n`,
+    { mode: 0o600 },
+  );
+
   const result = spawnSync(
     'docker',
     [
@@ -127,8 +161,6 @@ function run() {
       project,
       '-f',
       'backend/docker-compose.yml',
-      '-f',
-      'backend/compose.training.yml',
       'up',
       '-d',
       '--build',
@@ -143,10 +175,6 @@ function run() {
       env: {
         ...process.env,
         WEB_HOST_PORT: hostPort,
-        SITEGATE_TRAINING_SESSION_SECRET:
-          readKey(web, 'SITEGATE_MOCK_SESSION_SECRET') ?? key(),
-        SITEGATE_TRAINING_WORKER_TOKEN:
-          workerToken ?? readKey(web, 'WORKER_ADMIN_TOKEN') ?? key(),
       },
     },
   );
@@ -154,6 +182,15 @@ function run() {
   if (result.status !== 0) {
     throw new Error(
       'SiteGate did not start. Check the Docker error above. If the web port is busy, set WEB_HOST_PORT to 3100 and retry.',
+    );
+  }
+  const login = await fetch(`http://127.0.0.1:${hostPort}/login`, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!login.ok || !(await login.text()).includes('id="role"')) {
+    throw new Error(
+      `The portal on port ${hostPort} did not show the role picker. Check that you’re opening the SiteGate container for Docker project ${project}.`,
     );
   }
   console.log(
@@ -165,7 +202,7 @@ function run() {
 }
 
 try {
-  run();
+  await run();
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

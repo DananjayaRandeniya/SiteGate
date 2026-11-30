@@ -49,10 +49,14 @@ export default async function LoginPage({
           </button>
         </form>
       ) : (
-        <p role="status" className="text-sm text-muted">
-          Training sign-in is unavailable. Ask the team to enable it for this
-          environment.
-        </p>
+        <div role="status" className="grid gap-2 text-sm text-muted">
+          <p>Training sign-in is disabled for this setup.</p>
+          <p>Open Docker Desktop and run this from the SiteGate folder:</p>
+          <code className="rounded-control bg-neutral p-2 break-all text-ink">
+            node backend/scripts/start-portal-training.mjs
+          </code>
+          <p>Open the login address printed by the command.</p>
+        </div>
       )}
     </main>
   );
