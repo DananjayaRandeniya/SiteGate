@@ -147,7 +147,9 @@ test("Admin registers and manages a worker while Manager can only view", async (
     await test.step("Filter the directory by a URL-backed search", async () => {
       await directory.goto(`${portal}/workers`);
       await expect(
-        directory.getByRole("table").getByRole("link", { name: "River Ellis" }),
+        directory
+          .getByRole("table")
+          .getByRole("link", { name: "River Ellis", exact: true }),
       ).toBeVisible();
       await expectReadableText(
         directory.getByPlaceholder("Name or credential"),
@@ -176,10 +178,14 @@ test("Admin registers and manages a worker while Manager can only view", async (
       await directory.getByRole("button", { name: "Apply filters" }).click();
       await expect(directory).toHaveURL(/search=Avery/);
       await expect(
-        directory.getByRole("table").getByRole("link", { name: "River Ellis" }),
+        directory
+          .getByRole("table")
+          .getByRole("link", { name: "River Ellis", exact: true }),
       ).toBeHidden();
       await expect(
-        directory.getByRole("table").getByRole("link", { name: "Avery Reed" }),
+        directory
+          .getByRole("table")
+          .getByRole("link", { name: "Avery Reed", exact: true }),
       ).toBeVisible();
       await directory
         .getByRole("searchbox", { name: "Search workers" })
@@ -198,7 +204,9 @@ test("Admin registers and manages a worker while Manager can only view", async (
       const pages = directory.getByRole("navigation", { name: "Worker pages" });
       await expect(pages.getByText("2 workers · Page 1 of 2")).toBeVisible();
       await expect(
-        directory.getByRole("table").getByRole("link", { name: "Avery Reed" }),
+        directory
+          .getByRole("table")
+          .getByRole("link", { name: "Avery Reed", exact: true }),
       ).toBeVisible();
       await pages.getByRole("link", { name: "Next" }).click();
       await expect(pages.getByText("2 workers · Page 2 of 2")).toBeVisible();
@@ -211,7 +219,9 @@ test("Admin registers and manages a worker while Manager can only view", async (
         siteId: "S-01",
       });
       await expect(
-        directory.getByRole("table").getByRole("link", { name: "River Ellis" }),
+        directory
+          .getByRole("table")
+          .getByRole("link", { name: "River Ellis", exact: true }),
       ).toBeVisible();
 
       await directory.goBack();
@@ -225,7 +235,7 @@ test("Admin registers and manages a worker while Manager can only view", async (
       await expect(phone).toHaveURL(secondPage.href);
       await expect(phone.getByRole("table")).toBeHidden();
       await expect(
-        phone.getByRole("link", { name: "River Ellis" }),
+        phone.getByRole("link", { name: "River Ellis", exact: true }),
       ).toBeVisible();
       await expect(phone.getByLabel("Site ID")).toHaveValue("S-01");
       expect(
@@ -489,7 +499,10 @@ test("Admin registers and manages a worker while Manager can only view", async (
         directory.getByText("Worker archived.", { exact: true }),
       ).toBeVisible();
       await expect(
-        directory.getByRole("link", { name: "Morgan Vale Updated" }),
+        directory.getByRole("link", {
+          name: "Morgan Vale Updated",
+          exact: true,
+        }),
       ).toHaveCount(0);
       expect(
         (await desktop.request.get(`${portal}/api${profile}`)).status(),
