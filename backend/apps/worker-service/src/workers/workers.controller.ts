@@ -173,6 +173,30 @@ export class WorkersController {
     return this.workers.deactivate(id, input, responseCorrelationId(response));
   }
 
+  @Patch(':id/reactivate')
+  @ApiOperation({ summary: 'Reactivate a worker' })
+  @ApiBearerAuth()
+  @ApiParam({ name: 'id', example: workerIdExample })
+  @ApiOkResponse({
+    description: 'Worker is active',
+    example: { id: workerIdExample, status: WorkerStatus.ACTIVE },
+  })
+  @ApiUnauthorizedResponse(adminRequired)
+  @ApiNotFoundResponse(
+    workerApiError(
+      HttpStatus.NOT_FOUND,
+      'WORKER_NOT_FOUND',
+      'Worker was not found',
+    ),
+  )
+  @UseGuards(WorkerAdminGuard)
+  reactivate(
+    @Param() { id }: WorkerIdParams,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.workers.reactivate(id, responseCorrelationId(response));
+  }
+
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth()

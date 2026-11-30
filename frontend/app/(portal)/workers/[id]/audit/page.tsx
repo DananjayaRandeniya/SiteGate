@@ -102,7 +102,10 @@ export default async function WorkerAuditPage({
                     >
                       <div>
                         <p className="font-semibold">
-                          {readableCode(event.eventType)}
+                          {event.eventType === "worker.updated" &&
+                          event.payload.status === "Active"
+                            ? "Worker reactivated"
+                            : readableCode(event.eventType)}
                         </p>
                         <p className="text-muted">
                           {details || readableCode(event.source)}

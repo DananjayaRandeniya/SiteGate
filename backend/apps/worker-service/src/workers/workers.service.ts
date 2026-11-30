@@ -137,6 +137,19 @@ export class WorkersService {
     return { id: workerId, status: WorkerStatus.INACTIVE };
   }
 
+  async reactivate(id: string, correlationId: string) {
+    const workerId = id.toLowerCase();
+    if (await this.workers.reactivate(workerId)) {
+      await this.publishWorkerUpdate(
+        { workerId, status: WorkerStatus.ACTIVE },
+        correlationId,
+      );
+    } else if (!(await this.workers.existsVisible(workerId))) {
+      throw new DomainError('WORKER_NOT_FOUND', 'Worker was not found');
+    }
+    return { id: workerId, status: WorkerStatus.ACTIVE };
+  }
+
   async archive(id: string, correlationId: string) {
     const previous = await this.workers.archive(id);
     if (!previous)

@@ -24,30 +24,40 @@ export class WorkerEventsController {
         siteIds: p.siteIds,
         inductionDate: new Date(p.inductionDate),
         ticketExpiry: new Date(p.ticketExpiry),
-        status: WorkerStatus.ACTIVE,
       });
+      await this.snapshots.updateStatus(
+        p.workerId,
+        WorkerStatus.ACTIVE,
+        event.occurredAt,
+      );
     });
   }
 
   @EventPattern(Topics.WORKER_UPDATED)
   async onWorkerUpdated(@Payload() event: WorkerUpdatedEvent) {
     await this.deadLetter.process(Topics.WORKER_UPDATED, event, async () => {
-      const { workerId, inductionDate, ticketExpiry, ...rest } = event.payload;
+      const { workerId, inductionDate, ticketExpiry, status, ...rest } =
+        event.payload;
 
       const update: Partial<WorkerSnapshot> = { ...rest };
       if (inductionDate) update.inductionDate = new Date(inductionDate);
       if (ticketExpiry) update.ticketExpiry = new Date(ticketExpiry);
 
-      await this.snapshots.upsert(workerId, update);
+      if (Object.keys(update).length)
+        await this.snapshots.upsert(workerId, update);
+      if (status)
+        await this.snapshots.updateStatus(workerId, status, event.occurredAt);
     });
   }
 
   @EventPattern(Topics.WORKER_DEACTIVATED)
   async onWorkerDeactivated(@Payload() event: WorkerDeactivatedEvent) {
     await this.deadLetter.process(Topics.WORKER_DEACTIVATED, event, async () => {
-      await this.snapshots.upsert(event.payload.workerId, {
-        status: WorkerStatus.INACTIVE,
-      });
+      await this.snapshots.updateStatus(
+        event.payload.workerId,
+        WorkerStatus.INACTIVE,
+        event.occurredAt,
+      );
     });
   }
 

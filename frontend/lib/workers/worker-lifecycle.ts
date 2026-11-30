@@ -39,6 +39,10 @@ export const deactivatedWorkerSchema = z.object({
   id: workerIdSchema,
   status: z.literal("Inactive"),
 });
+export const reactivateWorkerSchema = z.strictObject({});
+export const reactivatedWorkerSchema = deactivatedWorkerSchema.extend({
+  status: z.literal("Active"),
+});
 export const workerSiteChangeSchema = z.strictObject({
   siteId: z.string().trim().min(1, "Choose a site."),
 });

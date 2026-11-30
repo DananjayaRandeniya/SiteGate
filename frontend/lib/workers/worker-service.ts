@@ -6,6 +6,8 @@ import {
   archiveWorkerSchema,
   deactivateWorkerSchema,
   deactivatedWorkerSchema,
+  reactivateWorkerSchema,
+  reactivatedWorkerSchema,
   issueCredentialSchema,
   issuedCredentialSchema,
   revokeCredentialSchema,
@@ -211,6 +213,15 @@ export async function deactivateWorker(id: string, input: unknown) {
     "PATCH",
     deactivateWorkerSchema.parse(input),
     deactivatedWorkerSchema,
+  );
+}
+
+export async function reactivateWorker(id: string, input: unknown) {
+  return changeWorker(
+    `${workerPath(id)}/reactivate`,
+    "PATCH",
+    reactivateWorkerSchema.parse(input),
+    reactivatedWorkerSchema,
   );
 }
 

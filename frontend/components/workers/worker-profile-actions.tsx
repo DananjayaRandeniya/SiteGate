@@ -14,7 +14,7 @@ import {
   submitCredentialIssue,
   submitCredentialRevocation,
   submitWorkerDeactivation,
-  submitWorkerArchive,
+  submitWorkerReactivation,
   submitWorkerSiteChange,
   submitWorkerUpdate,
   WorkerPortalApiError,
@@ -36,9 +36,9 @@ const actionLabels = {
   issue: "Issue credential",
   revoke: "Revoke credential",
   deactivate: "Deactivate worker",
+  reactivate: "Reactivate worker",
   assign: "Assign site",
   unassign: "Remove site",
-  archive: "Archive worker",
 };
 type Action = keyof typeof actionLabels;
 
@@ -152,18 +152,16 @@ export function WorkerProfileActions({
           deactivateWorkerSchema.parse({ reason: value("reason"), note }),
         );
         setMessage("Worker deactivated.");
-      } else if (action === "assign" || action === "unassign") {
+      } else if (action === "reactivate") {
+        await submitWorkerReactivation(worker.id);
+        setMessage("Worker reactivated.");
+      } else {
         await submitWorkerSiteChange(
           worker.id,
           action === "assign" ? "POST" : "DELETE",
           value("siteId"),
         );
         setMessage(action === "assign" ? "Site assigned." : "Site removed.");
-      } else {
-        await submitWorkerArchive(worker.id);
-        close();
-        router.replace("/workers?archived=1");
-        return;
       }
       close();
       router.refresh();
@@ -225,15 +223,17 @@ export function WorkerProfileActions({
             {actionLabels.issue}
           </button>
         )}
-        {worker.status === "Active" && (
-          <button
-            type="button"
-            className={workerSecondaryClass}
-            onClick={() => open("deactivate")}
-          >
-            {actionLabels.deactivate}
-          </button>
-        )}
+        <button
+          type="button"
+          className={workerSecondaryClass}
+          onClick={() =>
+            open(worker.status === "Active" ? "deactivate" : "reactivate")
+          }
+        >
+          {worker.status === "Active"
+            ? actionLabels.deactivate
+            : actionLabels.reactivate}
+        </button>
         <button
           type="button"
           className={workerSecondaryClass}
@@ -250,13 +250,6 @@ export function WorkerProfileActions({
             {actionLabels.unassign}
           </button>
         )}
-        <button
-          type="button"
-          className={workerSecondaryClass}
-          onClick={() => open("archive")}
-        >
-          {actionLabels.archive}
-        </button>
       </div>
       {message && (
         <p
@@ -370,10 +363,10 @@ export function WorkerProfileActions({
                 </select>
               </WorkerField>
             )}
-            {action === "archive" && (
+            {action === "reactivate" && (
               <p className="text-sm text-muted">
-                Archiving {worker.fullName} removes them from the Worker
-                directory and ends their site access.
+                This makes {worker.fullName} active again. Gate access still
+                requires a valid credential, safety ticket, and site assignment.
               </p>
             )}
             {(action === "revoke" || action === "deactivate") && (

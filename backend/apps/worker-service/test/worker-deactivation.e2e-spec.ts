@@ -73,6 +73,13 @@ describe('Worker deactivation and archive (e2e)', () => {
     return body === undefined ? operation : operation.send(body);
   }
 
+  function reactivate(id: string) {
+    return request(app.getHttpServer())
+      .patch(`/workers/${id}/reactivate`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .set('x-correlation-id', correlationId);
+  }
+
   function archive(id: string) {
     return request(app.getHttpServer())
       .delete(`/workers/${id}`)
@@ -116,6 +123,36 @@ describe('Worker deactivation and archive (e2e)', () => {
     expect((await workers.findById(id).orFail()).deactivationReason).toBe(
       reason,
     );
+  });
+
+  it('reactivates a visible worker once without changing sites or credentials', async () => {
+    const id = await seed();
+    await deactivate(id, {
+      reason: DeactivationReason.OTHER,
+      note: 'On leave',
+    }).expect(200);
+    const inactive = await workers.findById(id).lean().orFail();
+    publish.mockClear();
+    await request(app.getHttpServer())
+      .patch(`/workers/${id}/reactivate`)
+      .expect(401);
+    await Promise.all([
+      reactivate(id).expect(200, { id, status: WorkerStatus.ACTIVE }),
+      reactivate(id).expect(200, { id, status: WorkerStatus.ACTIVE }),
+    ]);
+    const active = await workers.findById(id).lean().orFail();
+    expect(active.deactivationNote).toBeUndefined();
+    expect(active.deactivationReason).toBeUndefined();
+    expect(active.credentials).toEqual(inactive.credentials);
+    expect(active.assignedSiteIds).toEqual(inactive.assignedSiteIds);
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledWith(
+      Topics.WORKER_UPDATED,
+      { workerId: id, status: WorkerStatus.ACTIVE },
+      correlationId,
+    );
+    await archive(id).expect(204);
+    await reactivate(id).expect(404);
   });
 
   it('archives an active worker and publishes one deactivation event', async () => {

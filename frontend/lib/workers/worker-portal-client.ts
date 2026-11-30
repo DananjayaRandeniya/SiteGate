@@ -3,6 +3,7 @@ import { workerDirectoryQuery } from "./directory-query";
 import {
   deactivateWorkerSchema,
   deactivatedWorkerSchema,
+  reactivatedWorkerSchema,
   issueCredentialSchema,
   issuedCredentialSchema,
   revokeCredentialSchema,
@@ -211,12 +212,14 @@ export function submitWorkerSiteChange(
   });
 }
 
-export function submitWorkerArchive(id: string) {
-  return workerRequest(workerApiPath(id), z.undefined(), {
-    method: "DELETE",
-    body: {},
-    expected: 204,
-    unconfirmedMessage:
-      "Could not confirm the archive. Check the worker directory before trying again.",
-  });
+export function submitWorkerReactivation(id: string) {
+  return workerRequest(
+    `${workerApiPath(id)}/reactivate`,
+    reactivatedWorkerSchema,
+    {
+      method: "PATCH",
+      body: {},
+      expected: 200,
+    },
+  );
 }

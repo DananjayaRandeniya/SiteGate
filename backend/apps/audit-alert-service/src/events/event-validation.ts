@@ -7,6 +7,7 @@ import {
   Direction,
   RevokeReason,
   Topics,
+  WorkerStatus,
 } from '@app/contracts';
 import type { Topic } from '@app/contracts';
 
@@ -39,6 +40,7 @@ const payloadSchemas: Record<Topic, Joi.ObjectSchema> = {
 
   [Topics.WORKER_UPDATED]: Joi.object({
     workerId: id,
+    status: Joi.string().valid(...Object.values(WorkerStatus)),
     name: Joi.string().min(1),
     contractorId: Joi.string().min(1),
     siteIds: Joi.array().items(Joi.string().min(1)),
