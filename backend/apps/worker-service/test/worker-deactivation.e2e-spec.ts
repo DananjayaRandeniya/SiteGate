@@ -131,7 +131,7 @@ describe('Worker deactivation and archive (e2e)', () => {
       reason: DeactivationReason.OTHER,
       note: 'On leave',
     }).expect(200);
-    const inactive = await workers.findById(id).orFail();
+    const inactive = await workers.findById(id).lean().orFail();
     publish.mockClear();
     await request(app.getHttpServer())
       .patch(`/workers/${id}/reactivate`)
@@ -140,7 +140,7 @@ describe('Worker deactivation and archive (e2e)', () => {
       reactivate(id).expect(200, { id, status: WorkerStatus.ACTIVE }),
       reactivate(id).expect(200, { id, status: WorkerStatus.ACTIVE }),
     ]);
-    const active = await workers.findById(id).orFail();
+    const active = await workers.findById(id).lean().orFail();
     expect(active.deactivationNote).toBeUndefined();
     expect(active.deactivationReason).toBeUndefined();
     expect(active.credentials).toEqual(inactive.credentials);
