@@ -67,15 +67,15 @@ export class Worker {
 
 export const WorkerSchema = SchemaFactory.createForClass(Worker);
 
-// MongoDB enforces uniqueness between workers. Validate each worker's own history too.
+// Keep one active issue per worker. Reissued numbers keep their earlier entries.
 WorkerSchema.path('credentials').validate((credentials: WorkerCredential[]) => {
-  const numbers = new Set(credentials.map((credential) => credential.number));
-  const active = credentials.filter(
-    (credential) => credential.revokedAt === null,
+  return (
+    credentials.filter((credential) => credential.revokedAt === null).length <=
+    1
   );
-  return numbers.size === credentials.length && active.length <= 1;
-}, 'Credential numbers must be distinct and only one credential may be active');
+}, 'Only one credential may be active');
 
+// The unique index reserves every historical number for its original worker.
 WorkerSchema.index({ 'credentials.number': 1 }, { unique: true, sparse: true });
 WorkerSchema.index({ deletedAt: 1, createdAt: -1, _id: -1 });
 WorkerSchema.index({ deletedAt: 1, contractorId: 1 });

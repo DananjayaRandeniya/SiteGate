@@ -37,7 +37,7 @@ export class WorkerCredentialsService {
       await this.requireWorker(workerId);
       throw new DomainError(
         'CREDENTIAL_IN_USE',
-        'The worker already has an active credential or has used this number before',
+        'The worker already has an active credential',
       );
     }
 

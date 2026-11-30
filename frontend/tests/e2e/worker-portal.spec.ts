@@ -402,7 +402,7 @@ test("Admin registers and manages a worker while Manager can only view", async (
       await directory
         .getByRole("button", { name: "Revoke credential" })
         .click();
-      await dialog.getByLabel("Reason").selectOption("LOST");
+      await dialog.getByLabel("Reason").selectOption("OTHER");
       await dialog.getByRole("button", { name: "Revoke credential" }).click();
       const issueButton = directory.getByRole("button", {
         name: "Issue credential",
@@ -424,6 +424,17 @@ test("Admin registers and manages a worker while Manager can only view", async (
         "This credential is already in use",
       );
       await expect(credential).toHaveValue("DEMO-001");
+      await credential.fill("DEMO-003");
+      await directory.keyboard.press("Enter");
+      await expect(
+        directory.getByText("DEMO-003", { exact: true }),
+      ).toBeVisible();
+      await directory
+        .getByRole("button", { name: "Revoke credential" })
+        .click();
+      await dialog.getByLabel("Reason").selectOption("DAMAGED");
+      await dialog.getByRole("button", { name: "Revoke credential" }).click();
+      await issueButton.click();
       await credential.fill("DEMO-004");
       await directory.keyboard.press("Enter");
       await expect(
