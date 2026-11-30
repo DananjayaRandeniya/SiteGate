@@ -145,7 +145,7 @@ test("Admin registers and manages a worker while Manager can only view", async (
       ]);
     });
     await test.step("Keep desktop navigation in place while the page scrolls", async () => {
-      await directory.setViewportSize({ width: 1440, height: 480 });
+      await directory.setViewportSize({ width: 1440, height: 320 });
       try {
         await directory.goto(`${portal}/workers/new`);
         const navigation = directory.getByRole("navigation", {
