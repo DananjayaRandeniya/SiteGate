@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -10,17 +11,25 @@ describe('AuditAlertServiceController (e2e)', () => {
   beforeAll(async () => {
     const moduleFixture = await Test.createTestingModule({
       controllers: [AuditAlertServiceController],
+      providers: [
+        {
+          provide: ConfigService,
+          useValue: new ConfigService({
+            PORTAL_PUBLIC_URL: 'http://localhost:3100',
+          }),
+        },
+      ],
     }).compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
   });
 
-  it('redirects the service root to API documentation', () => {
+  it('redirects the service root to Alerts on the configured portal port', () => {
     return request(app.getHttpServer())
       .get('/')
       .expect(302)
-      .expect('Location', '/docs');
+      .expect('Location', 'http://localhost:3100/alerts');
   });
 
   afterAll(async () => {

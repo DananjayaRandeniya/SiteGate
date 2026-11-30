@@ -87,6 +87,7 @@ services:
       MONGO_URI: mongodb://mongo:27017/audit_db
       KAFKA_BROKERS: kafka:29092
       WEBHOOK_URL: http://host.docker.internal:4000/hook
+      PORTAL_PUBLIC_URL: ${PORTAL_PUBLIC_URL:-http://localhost:${WEB_HOST_PORT:-3000}}
     depends_on:
       kafka:
         condition: service_healthy
