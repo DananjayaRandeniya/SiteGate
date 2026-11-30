@@ -104,6 +104,9 @@ services:
     env_file:
       - path: ./apps/worker-service/.env
         required: false
+      - path: ./.env.training-worker
+        required: false
+        format: raw
     environment:
       MONGO_URI: mongodb://mongo:27017/workers_db
       KAFKA_BROKERS: kafka:29092
@@ -141,6 +144,9 @@ services:
     env_file:
       - path: ../frontend/.env
         required: false
+      - path: ./.env.training-web
+        required: false
+        format: raw
     environment:
       WORKER_SERVICE_URL: http://worker-service:3001
       ACCESS_SERVICE_URL: http://access-service:3002
