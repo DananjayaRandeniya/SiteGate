@@ -7,9 +7,11 @@ import { buttonClass, secondaryClass } from "./operations-ui";
 export function AlertActions({
   id,
   status,
+  canResolve,
 }: {
   id: string;
   status: "Open" | "Acknowledged";
+  canResolve: boolean;
 }) {
   const [error, action, pending] = useActionState(updateAlert, "");
   return (
@@ -26,14 +28,16 @@ export function AlertActions({
             Acknowledge
           </button>
         )}
-        <button
-          name="status"
-          value="Resolved"
-          className={status === "Open" ? secondaryClass : buttonClass}
-          disabled={pending}
-        >
-          Resolve
-        </button>
+        {canResolve && (
+          <button
+            name="status"
+            value="Resolved"
+            className={status === "Open" ? secondaryClass : buttonClass}
+            disabled={pending}
+          >
+            Resolve
+          </button>
+        )}
       </div>
       {pending && (
         <p role="status" className="text-sm text-muted">

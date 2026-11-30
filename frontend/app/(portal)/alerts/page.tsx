@@ -9,6 +9,7 @@ import {
 } from "@/components/operations-ui";
 import { PageHeading } from "@/components/page-heading";
 import { PortalRefresh } from "@/components/portal-refresh";
+import { canUpdateAlert } from "@/lib/auth/alert-access";
 import { getPortalRole } from "@/lib/auth/session";
 import {
   alertTitle,
@@ -48,6 +49,8 @@ export default async function AlertsPage({
     getAlerts(query).catch(() => null),
     getPortalRole(),
   ]);
+  const canAcknowledge = canUpdateAlert(role, "Acknowledged");
+  const canResolve = canUpdateAlert(role, "Resolved");
   return (
     <>
       <PageHeading
@@ -132,9 +135,15 @@ export default async function AlertsPage({
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
-                    {role === "Admin" && alert.status !== "Resolved" && (
-                      <AlertActions id={alert.id} status={alert.status} />
-                    )}
+                    {alert.status !== "Resolved" &&
+                      (canResolve ||
+                        (canAcknowledge && alert.status === "Open")) && (
+                        <AlertActions
+                          id={alert.id}
+                          status={alert.status}
+                          canResolve={canResolve}
+                        />
+                      )}
                     {alert.workerId && (
                       <Link
                         className="w-fit text-sm font-semibold text-brand underline"
