@@ -148,11 +148,7 @@ test("Admin registers and manages a worker while Manager can only view", async (
       await directory.setViewportSize({ width: 1440, height: 320 });
       try {
         await directory.goto(`${portal}/workers/new`);
-        const navigation = directory.getByRole("navigation", {
-          name: "Main navigation",
-        });
-        const top = (await navigation.boundingBox())?.y;
-        expect(top).toBeGreaterThanOrEqual(0);
+        const sidebar = directory.getByRole("complementary");
         await directory.evaluate(() =>
           window.scrollTo(0, document.body.scrollHeight),
         );
@@ -160,8 +156,10 @@ test("Admin registers and manages a worker while Manager can only view", async (
           .poll(() => directory.evaluate(() => window.scrollY))
           .toBeGreaterThan(0);
         await expect
-          .poll(async () => (await navigation.boundingBox())?.y)
-          .toBe(top);
+          .poll(async () =>
+            Math.abs((await sidebar.boundingBox())?.y ?? Infinity),
+          )
+          .toBeLessThanOrEqual(1);
       } finally {
         await directory.setViewportSize({ width: 1440, height: 960 });
       }
