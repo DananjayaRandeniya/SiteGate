@@ -10,7 +10,43 @@ Three NestJS services in one monorepo.
 
 Shared code lives in `libs/contracts`.
 
-## Setup
+## Start the demo
+
+Open Docker Desktop. From the SiteGate repository folder, run:
+
+```bash
+cd backend
+docker compose up -d --build --wait
+```
+
+Open [SiteGate](http://localhost:3000/login) and choose **Site Admin** or
+**Site Manager**. On a fresh checkout, Compose creates the Kafka topics and
+local sign-in keys automatically.
+
+If your existing Docker project is named `sitegate`, start it with
+`docker compose -p sitegate up -d --build --wait`. Use the same `-p sitegate`
+option for the other Compose commands in this guide.
+
+### Confirm webhook delivery
+
+1. Sign in as **Site Admin** and open **Gates**.
+2. Use site **S-01**, gate **G-01**, and the same unused credential number
+   for three taps. Keep the taps within ten minutes.
+3. Open **Alerts** and look for **Repeated access denials**.
+4. Run `docker compose logs demo-webhook` from `backend/`. Look for
+   `Alert received` with type `REPEATED_DENIAL`.
+
+Compose runs the demo webhook receiver on its internal network. To use a
+different receiver, set `WEBHOOK_URL` to its URL in `backend/.env` before
+starting Compose.
+
+### Docker and runtime choices
+
+The project uses Node.js 26 and the official `apache/kafka:3.9.0` image in
+KRaft mode. These are the team's substitutions for Node.js 20 and
+`bitnami/kafka` in the backend brief.
+
+## Run a service locally for development
 
 Requires Node.js 26.
 
@@ -57,15 +93,7 @@ npm run test:e2e   # end-to-end tests
 
 ## Infrastructure
 
-From the repo root, start Kafka and MongoDB:
+- [Kafka UI](http://localhost:8080)
+- [Mongo Express](http://localhost:8081)
 
-```bash
-docker compose up -d
-```
-
-- Kafka UI: http://localhost:8080
-- Mongo Express: http://localhost:8081
-
-Create a WORKER_ADMIN_TOKEN in .env inside ./backend/apps/worker-service/src/
-
-Stop everything with `docker compose down`.
+From `backend/`, stop the stack with `docker compose down`.
