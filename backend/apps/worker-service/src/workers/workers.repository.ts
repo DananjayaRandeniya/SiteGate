@@ -61,7 +61,6 @@ export class WorkersRepository {
             _id: id,
             deletedAt: null,
             credentials: { $not: { $elemMatch: { revokedAt: null } } },
-            'credentials.number': { $ne: credentialNumber },
           },
           {
             $push: {

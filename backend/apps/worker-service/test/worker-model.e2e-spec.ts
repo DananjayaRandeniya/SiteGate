@@ -91,6 +91,6 @@ describe('Worker models (e2e)', () => {
         ...workerDetails('Double card attempt'),
         credentials: [{ number: 'DOUBLE-01' }, { number: 'DOUBLE-02' }],
       }),
-    ).rejects.toThrow('only one credential may be active');
+    ).rejects.toThrow('Only one credential may be active');
   });
 });

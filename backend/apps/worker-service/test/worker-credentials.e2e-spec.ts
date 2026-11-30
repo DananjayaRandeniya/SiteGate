@@ -180,22 +180,63 @@ describe('Worker credentials (e2e)', () => {
     expect(publish).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps a revoked number reserved for both the prior holder and other workers', async () => {
+  it('reissues a revoked number only to the same worker and preserves its history', async () => {
     const first = await seed();
     const second = await seed();
     const credentialNumber = 'HISTORICAL-NUMBER-01';
     await post(first, 'issue', { credentialNumber }).expect(201);
     await post(first, 'revoke', {
       credentialNumber,
-      reason: RevokeReason.DAMAGED,
+      reason: RevokeReason.OTHER,
+      note: 'Returned to the office',
     }).expect(200);
     publish.mockClear();
 
-    for (const id of [first, second]) {
-      const reused = await post(id, 'issue', { credentialNumber }).expect(409);
-      expect(reused.body).toMatchObject({ code: 'CREDENTIAL_IN_USE' });
-    }
+    const otherWorker = await post(second, 'issue', {
+      credentialNumber,
+    }).expect(409);
+    expect(otherWorker.body).toMatchObject({ code: 'CREDENTIAL_IN_USE' });
     expect(publish).not.toHaveBeenCalled();
+
+    const attempts = await Promise.all([
+      post(first, 'issue', { credentialNumber }),
+      post(first, 'issue', { credentialNumber }),
+    ]);
+    expect(
+      attempts.map((response) => response.status).sort((a, b) => a - b),
+    ).toEqual([201, 409]);
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledWith(
+      Topics.CREDENTIAL_ISSUED,
+      { workerId: first, credentialNumber },
+      correlationId,
+    );
+
+    const saved = await workers.findById(first).orFail();
+    expect(saved.credentials).toMatchObject([
+      {
+        number: credentialNumber,
+        revokedAt: expect.any(Date),
+        revokeReason: RevokeReason.OTHER,
+        revokeNote: 'Returned to the office',
+      },
+      { number: credentialNumber, revokedAt: null },
+    ]);
+    await expect(saved.validate()).resolves.toBeUndefined();
+
+    await post(first, 'revoke', {
+      credentialNumber,
+      reason: RevokeReason.DAMAGED,
+    }).expect(200);
+    const reRevoked = await workers.findById(first).orFail();
+    expect(reRevoked.credentials).toMatchObject([
+      { number: credentialNumber, revokeReason: RevokeReason.OTHER },
+      {
+        number: credentialNumber,
+        revokedAt: expect.any(Date),
+        revokeReason: RevokeReason.DAMAGED,
+      },
+    ]);
   });
 
   it('rejects unauthorized requests, invalid reasons, and archived or missing workers', async () => {
