@@ -144,6 +144,28 @@ test("Admin registers and manages a worker while Manager can only view", async (
         signIn(managerPage, "Manager"),
       ]);
     });
+    await test.step("Keep desktop navigation in place while the page scrolls", async () => {
+      await directory.setViewportSize({ width: 1440, height: 480 });
+      try {
+        await directory.goto(`${portal}/workers/new`);
+        const navigation = directory.getByRole("navigation", {
+          name: "Main navigation",
+        });
+        const top = (await navigation.boundingBox())?.y;
+        expect(top).toBeGreaterThanOrEqual(0);
+        await directory.evaluate(() =>
+          window.scrollTo(0, document.body.scrollHeight),
+        );
+        await expect
+          .poll(() => directory.evaluate(() => window.scrollY))
+          .toBeGreaterThan(0);
+        await expect
+          .poll(async () => (await navigation.boundingBox())?.y)
+          .toBe(top);
+      } finally {
+        await directory.setViewportSize({ width: 1440, height: 960 });
+      }
+    });
     await test.step("Filter the directory by a URL-backed search", async () => {
       await directory.goto(`${portal}/workers`);
       await expect(
