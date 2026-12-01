@@ -49,8 +49,7 @@ export default async function AlertsPage({
     getAlerts(query).catch(() => null),
     getPortalRole(),
   ]);
-  const canAcknowledge = canUpdateAlert(role, "Acknowledged");
-  const canResolve = canUpdateAlert(role, "Resolved");
+  const canManageAlerts = canUpdateAlert(role);
   return (
     <>
       <PageHeading
@@ -135,15 +134,9 @@ export default async function AlertsPage({
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
-                    {alert.status !== "Resolved" &&
-                      (canResolve ||
-                        (canAcknowledge && alert.status === "Open")) && (
-                        <AlertActions
-                          id={alert.id}
-                          status={alert.status}
-                          canResolve={canResolve}
-                        />
-                      )}
+                    {canManageAlerts && alert.status !== "Resolved" && (
+                      <AlertActions id={alert.id} status={alert.status} />
+                    )}
                     {alert.workerId && (
                       <Link
                         className="w-fit text-sm font-semibold text-brand underline"

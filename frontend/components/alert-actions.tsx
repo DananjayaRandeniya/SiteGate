@@ -1,19 +1,38 @@
 "use client";
 
 import { useActionState } from "react";
-import { updateAlert } from "@/app/(portal)/alerts/actions";
+import { useRouter } from "next/navigation";
 import { buttonClass, secondaryClass } from "./operations-ui";
 
 export function AlertActions({
   id,
   status,
-  canResolve,
 }: {
   id: string;
   status: "Open" | "Acknowledged";
-  canResolve: boolean;
 }) {
-  const [error, action, pending] = useActionState(updateAlert, "");
+  const router = useRouter();
+  const [error, action, pending] = useActionState(
+    async (_: string, data: FormData) => {
+      try {
+        const response = await fetch("/api/alerts/status", {
+          method: "PATCH",
+          body: data,
+        });
+        if (!response.ok) {
+          const failure = await response.json();
+          return typeof failure.message === "string"
+            ? failure.message
+            : "Could not update the alert. Try again.";
+        }
+        router.refresh();
+        return "";
+      } catch {
+        return "Could not update the alert. Try again.";
+      }
+    },
+    "",
+  );
   return (
     <form action={action} className="grid gap-2">
       <input type="hidden" name="id" value={id} />
@@ -28,16 +47,14 @@ export function AlertActions({
             Acknowledge
           </button>
         )}
-        {canResolve && (
-          <button
-            name="status"
-            value="Resolved"
-            className={status === "Open" ? secondaryClass : buttonClass}
-            disabled={pending}
-          >
-            Resolve
-          </button>
-        )}
+        <button
+          name="status"
+          value="Resolved"
+          className={status === "Open" ? secondaryClass : buttonClass}
+          disabled={pending}
+        >
+          Resolve
+        </button>
       </div>
       {pending && (
         <p role="status" className="text-sm text-muted">
